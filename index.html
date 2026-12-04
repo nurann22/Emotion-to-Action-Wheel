@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Beyond Hunger | Emotion-to-Action Wheel</title>
+<style>
+:root{--pink:#fff0ed;--peach:#efb8aa;--cream:#fff8f4;--brown:#66564f;--green:#66865f;--border:#eadbd3}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:var(--pink);font-family:Arial,Helvetica,sans-serif;color:var(--brown)}
+main{max-width:850px;margin:0 auto}
+header{text-align:center;margin-bottom:18px}
+.kicker{font-size:12px;letter-spacing:2px;color:#8b776e;font-weight:bold}
+h1{font-family:Georgia,serif;font-size:clamp(27px,5vw,42px);margin:8px 0;color:#8a796e}
+.subtitle{font-size:clamp(15px,2.5vw,20px);font-weight:600;line-height:1.5}
+.panel{background:var(--cream);border:1px solid var(--border);border-radius:20px;padding:20px;margin:16px 0;box-shadow:0 4px 16px #80665a12}
+.wheel{width:min(100%,340px);height:auto;display:block;margin:0 auto}
+button{font:inherit;border:1px solid #d9c7bb;border-radius:12px;padding:12px 16px;background:#fffaf7;color:var(--brown);font-weight:700;cursor:pointer}
+button:focus-visible{outline:3px solid var(--green);outline-offset:3px}
+button:disabled{opacity:.6;cursor:wait}
+.primary{background:var(--green);border-color:var(--green);color:white;min-width:190px}
+.center{text-align:center}
+.muted{color:#88766d;line-height:1.5}
+.step{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:#88766d;font-weight:700;margin-bottom:8px}
+h2{font-size:21px;margin:6px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.choice{text-align:left;width:100%;min-height:48px}
+.choice[aria-pressed="true"]{background:#e5efdf;border:2px solid var(--green)}
+.result{background:#f4e5df;border-radius:14px;padding:14px;line-height:1.5;min-height:54px}
+#activity[hidden]{display:none}
+footer{font-size:13px;line-height:1.6;text-align:center;color:#88766d;margin:18px auto;max-width:700px}
+@media(max-width:560px){body{padding:14px}.panel{padding:15px}.grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="kicker">BEYOND HUNGER · INTERACTIVE ACTIVITY</div>
+  <h1>Emotion-to-Action Wheel</h1>
+  <div class="subtitle">Spin. Reflect. Choose.</div>
+  <p class="muted">A moment to notice what you feel and explore a supportive response.</p>
+</header>
+
+<section class="panel center" aria-labelledby="wheel-heading">
+  <h2 id="wheel-heading">Which emotion might be influencing you right now?</h2>
+  <svg id="wheelSvg" class="wheel" viewBox="0 0 320 320" role="img" aria-label="A six-section wheel showing stress, boredom, sadness, anxiety, loneliness and frustration">
+    <g id="wheelSlices"></g>
+    <circle cx="160" cy="160" r="27" fill="#fff8f4" stroke="#8a796e" stroke-width="2"/>
+    <text x="160" y="165" text-anchor="middle" font-size="12" fill="#66564f" font-weight="bold">FEEL</text>
+  </svg>
+  <p class="muted">Press the button to randomly select one of six emotions.</p>
+  <button id="spin" class="primary" type="button">↻ SPIN THE WHEEL</button>
+  <p id="spinStatus" aria-live="polite" class="muted">Your result will appear here.</p>
+</section>
+
+<section id="activity" class="panel" hidden>
+  <div class="step">Step 1 · Reflect</div>
+  <h2 id="emotionTitle"></h2>
+  <p id="scenario" class="muted"></p>
+
+  <div class="step">Step 2 · Check in with yourself</div>
+  <h2>What might be happening?</h2>
+  <div id="hungerChoices" class="grid">
+    <button type="button" class="choice" data-hunger="Physical hunger" aria-pressed="false">Physical hunger</button>
+    <button type="button" class="choice" data-hunger="An emotional trigger" aria-pressed="false">An emotional trigger</button>
+    <button type="button" class="choice" data-hunger="Both may be present" aria-pressed="false">Both may be present</button>
+    <button type="button" class="choice" data-hunger="I am not sure" aria-pressed="false">I'm not sure</button>
+  </div>
+  <p id="hungerFeedback" class="muted" aria-live="polite">There is no wrong answer. Emotional and physical hunger can overlap.</p>
+
+  <div class="step">Step 3 · Choose an action</div>
+  <h2>Which response could support you in this situation?</h2>
+  <div id="copingChoices" class="grid"></div>
+  <p id="copingFeedback" class="result" aria-live="polite">Choose a strategy to see feedback.</p>
+  <div class="center"><button id="again" class="primary" type="button">Try another emotion ↻</button></div>
+</section>
+
+<footer>
+  Remember: coping strategies are additional tools, not replacements for food when you are physically hungry.
+  You can choose to eat, use a coping strategy, or do both. This activity is for self-reflection and does not diagnose emotional eating.
+</footer>
+</main>
+
+<script>
+(() => {
+  const data = [
+    {name:"Stress",color:"#efb8aa",scenario:"You have several assignments due tomorrow, and you notice an urge to snack while studying.",actions:["Pause and take a few slow breaths","Break the assignment into smaller tasks","Take a short restorative break"]},
+    {name:"Boredom",color:"#f5d66a",scenario:"You have been studying alone for hours and find yourself reaching for snacks without noticing.",actions:["Take a short walk","Switch to a meaningful hobby for a few minutes","Change your study activity or environment"]},
+    {name:"Sadness",color:"#a9bde4",scenario:"You have had a difficult day and feel like eating something comforting.",actions:["Reach out to someone you trust","Write down what you are feeling","Choose a comforting non-food activity if helpful"]},
+    {name:"Anxiety",color:"#a9d9d9",scenario:"You are worried about an upcoming exam and feel unsettled.",actions:["Try a grounding exercise","Write down your worries and next steps","Talk with a supportive friend"]},
+    {name:"Loneliness",color:"#e8a0b5",scenario:"You are spending the evening alone and notice an urge to snack for comfort.",actions:["Send a message to a friend","Arrange a social activity","Do an enjoyable activity that helps you feel connected"]},
+    {name:"Frustration",color:"#f3c18d",scenario:"You received a disappointing grade and feel frustrated.",actions:["Take a relaxing pause","Express your feelings in a journal","Identify one constructive next step"]}
+  ];
+
+  const root = document;
+  const svgGroup = root.getElementById("wheelSlices");
+  const polar = (r,a) => [160 + r*Math.cos(a),160 + r*Math.sin(a)];
+  const svgNS = "http://www.w3.org/2000/svg";
+
+  data.forEach((item,index) => {
+    const start = -Math.PI/2 + index*Math.PI/3;
+    const end = start + Math.PI/3;
+    const p1 = polar(145,start), p2 = polar(145,end);
+    const path = document.createElementNS(svgNS,"path");
+    path.setAttribute("d",`M160 160 L${p1[0]} ${p1[1]} A145 145 0 0 1 ${p2[0]} ${p2[1]} Z`);
+    path.setAttribute("fill",item.color);
+    path.setAttribute("stroke","#fff8f4");
+    path.setAttribute("stroke-width","3");
+    svgGroup.appendChild(path);
+
+    const [x,y] = polar(96,start + Math.PI/6);
+    const label = document.createElementNS(svgNS,"text");
+    label.setAttribute("x",x); label.setAttribute("y",y);
+    label.setAttribute("text-anchor","middle");
+    label.setAttribute("dominant-baseline","middle");
+    label.setAttribute("font-size","12");
+    label.setAttribute("font-weight","bold");
+    label.setAttribute("fill","#66564f");
+    label.textContent = item.name;
+    svgGroup.appendChild(label);
+  });
+
+  const spin = root.getElementById("spin");
+  const activity = root.getElementById("activity");
+  const status = root.getElementById("spinStatus");
+  let rotation = 0, busy = false;
+
+  function showResult(item) {
+    activity.hidden = false;
+    root.getElementById("emotionTitle").textContent = "Your selected emotion: " + item.name;
+    root.getElementById("scenario").textContent = "Scenario: " + item.scenario;
+
+    root.querySelectorAll("[data-hunger]").forEach(button => {
+      button.setAttribute("aria-pressed","false");
+    });
+    root.getElementById("hungerFeedback").textContent =
+      "There is no wrong answer. Emotional and physical hunger can overlap.";
+
+    const choices = root.getElementById("copingChoices");
+    choices.innerHTML = "";
+    item.actions.forEach(action => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "choice";
+      button.textContent = action;
+      button.setAttribute("aria-pressed","false");
+      button.addEventListener("click",() => {
+        choices.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed","false"));
+        button.setAttribute("aria-pressed","true");
+        root.getElementById("copingFeedback").textContent =
+          "Good choice! " + action + " may be one helpful response. Notice whether it feels suitable for you. If you are hungry, you can also choose to eat.";
+      });
+      choices.appendChild(button);
+    });
+    root.getElementById("copingFeedback").textContent = "Choose a strategy to see feedback.";
+    activity.scrollIntoView({behavior:"smooth",block:"nearest"});
+  }
+
+  const hungerMessages = {
+    "Physical hunger":"If you are physically hungry, eating is an appropriate response. You can still use other supportive strategies too.",
+    "An emotional trigger":"Noticing the emotion is a useful first step. Consider which response would help you in this moment.",
+    "Both may be present":"You can respond to both needs: have something to eat if hungry and use an additional coping strategy.",
+    "I am not sure":"That is okay. Pause, check in with your body and feelings, and give yourself permission to decide without judgment."
+  };
+
+  root.querySelectorAll("[data-hunger]").forEach(button => {
+    button.addEventListener("click",() => {
+      root.querySelectorAll("[data-hunger]").forEach(b => b.setAttribute("aria-pressed",String(b===button)));
+      root.getElementById("hungerFeedback").textContent = hungerMessages[button.dataset.hunger];
+    });
+  });
+
+  spin.addEventListener("click",() => {
+    if (busy) return;
+    busy = true;
+    spin.disabled = true;
+    status.textContent = "The wheel is spinning…";
+    const index = Math.floor(Math.random()*data.length);
+    const extraTurns = 5 + Math.floor(Math.random()*3);
+    const target = extraTurns*360 + (360-(index*60+30));
+    rotation += target;
+    svgGroup.style.transition = "transform 3s cubic-bezier(.15,.75,.18,1)";
+    svgGroup.style.transform = `rotate(${rotation}deg)`;
+    window.setTimeout(() => {
+      showResult(data[index]);
+      status.textContent = "Selected: " + data[index].name;
+      busy = false;
+      spin.disabled = false;
+    },3050);
+  });
+
+  root.getElementById("again").addEventListener("click",() => {
+    activity.hidden = true;
+    status.textContent = "Spin again to explore another emotion.";
+    spin.focus();
+  });
+})();
+</script>
+</body>
+</html>
